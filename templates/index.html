@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpamShield — Smart SMS Detector</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     SIDEBAR
+══════════════════════════════════════ -->
+<aside class="sidebar">
+
+    <div class="sidebar-top">
+        <div class="brand">
+            <div class="brand-icon">🛡</div>
+            <div>
+                <div class="brand-name">SpamShield</div>
+                <div class="brand-sub">AI Detector</div>
+            </div>
+        </div>
+
+        <button class="new-chat-btn" onclick="newChat()">
+            + New Check
+        </button>
+
+        <div class="sidebar-label">Recent Checks</div>
+        <div class="history-list" id="historyList">
+            <!-- Filled by JS -->
+            <div class="history-empty">No checks yet</div>
+        </div>
+    </div>
+
+    <div class="sidebar-bottom">
+        <div class="stats-mini">
+            <div class="stat-mini-item">
+                <div class="stat-mini-num" id="totalChecked">0</div>
+                <div class="stat-mini-lbl">Checked</div>
+            </div>
+            <div class="stat-mini-div"></div>
+            <div class="stat-mini-item">
+                <div class="stat-mini-num" id="totalSpam">0</div>
+                <div class="stat-mini-lbl">Spam Found</div>
+            </div>
+            <div class="stat-mini-div"></div>
+            <div class="stat-mini-item">
+                <div class="stat-mini-num" id="totalSafe">0</div>
+                <div class="stat-mini-lbl">Safe</div>
+            </div>
+        </div>
+        <div class="sidebar-footer-note">
+            3-Layer AI Safety System
+        </div>
+    </div>
+
+</aside>
+
+<!-- ══════════════════════════════════════
+     MAIN AREA
+══════════════════════════════════════ -->
+<main class="main">
+
+    <!-- Top bar -->
+    <div class="topbar">
+        <div class="topbar-title">SMS Spam Detector</div>
+        <div class="live-pill">
+            <span class="live-dot"></span>
+            Model Active
+        </div>
+    </div>
+
+    <!-- Chat window -->
+    <div class="chat-window" id="chatWindow">
+
+        <!-- Welcome screen (shown when no messages) -->
+        <div class="welcome" id="welcomeScreen">
+
+            <div class="welcome-icon">🛡</div>
+            <h1 class="welcome-title">SpamShield</h1>
+            <p class="welcome-sub">Paste a message, upload a screenshot or document<br>and find out if it is spam instantly.</p>
+
+            <!-- Quick examples -->
+            <div class="quick-examples">
+                <div class="qe-label">Try an example</div>
+                <div class="qe-grid">
+                    <button class="qe-btn spam-eg"
+                        onclick="fillExample('Congratulations! You won Rs.50 Lakh in lucky draw! Call NOW to claim your free prize!')">
+                        🚨 Spam SMS
+                    </button>
+                    <button class="qe-btn safe-eg"
+                        onclick="fillExample('Your OTP is 847291. Valid for 10 minutes. Do not share.')">
+                        🔒 OTP Message
+                    </button>
+                    <button class="qe-btn ham-eg"
+                        onclick="fillExample('Hey bro are we still meeting for lunch tomorrow at 1pm?')">
+                        ✅ Normal SMS
+                    </button>
+                    <button class="qe-btn bank-eg"
+                        onclick="fillExample('Rs.15000 credited to your SBI account ending 4521. Balance: Rs.32,450.')">
+                        🏦 Bank Alert
+                    </button>
+                </div>
+            </div>
+
+            <!-- Capability cards -->
+            <div class="cap-cards">
+                <div class="cap-card">
+                    <div class="cap-icon">💬</div>
+                    <div class="cap-title">Text Messages</div>
+                    <div class="cap-desc">Paste any SMS directly into the chat box</div>
+                </div>
+                <div class="cap-card">
+                    <div class="cap-icon">📸</div>
+                    <div class="cap-title">Screenshots</div>
+                    <div class="cap-desc">Upload screenshot — AI reads and checks it</div>
+                </div>
+                <div class="cap-card">
+                    <div class="cap-icon">📊</div>
+                    <div class="cap-title">Insights</div>
+                    <div class="cap-desc">See confidence score and trigger words</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Messages will appear here -->
+        <div class="messages" id="messages"></div>
+
+    </div>
+
+    <!-- ── Input Area ── -->
+    <div class="input-area">
+
+        <!-- Upload preview bar (shown when file selected) -->
+        <div class="upload-preview-bar" id="uploadBar" style="display:none;">
+            <div class="upbar-left">
+                <div class="upbar-thumb" id="upbarThumb">📄</div>
+                <div>
+                    <div class="upbar-name" id="upbarName">file.png</div>
+                    <div class="upbar-size" id="upbarSize">0 KB</div>
+                </div>
+            </div>
+            <button class="upbar-remove" onclick="removeFile()">✕</button>
+        </div>
+
+        <!-- Main input box -->
+        <div class="input-box">
+
+            <!-- Left actions -->
+            <div class="input-actions-left">
+                <!-- Image upload -->
+                <label class="action-btn" title="Upload screenshot" for="imgUpload">
+                    📸
+                    <input type="file" id="imgUpload" accept="image/*" onchange="handleUpload(event,'image')" hidden>
+                </label>
+                <!-- Document upload -->
+                <label class="action-btn" title="Upload document" for="docUpload">
+                    📎
+                    <input type="file" id="docUpload" accept=".pdf,.txt,.doc,.docx" onchange="handleUpload(event,'doc')" hidden>
+                </label>
+            </div>
+
+            <!-- Text input -->
+            <textarea
+                id="msgInput"
+                placeholder="Paste your SMS message here... (Ctrl+Enter to send)"
+                rows="1"
+                oninput="autoResize(this); updateSendBtn()"
+                onkeydown="handleKey(event)">
+            </textarea>
+
+            <!-- Send button -->
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+            </button>
+
+        </div>
+
+        <div class="input-hint">
+            Ctrl+Enter to send &nbsp;·&nbsp; Supports text, screenshots & documents
+        </div>
+
+    </div>
+
+</main>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
